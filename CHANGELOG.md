@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- BREAKING (module word wave 28.12.2026, user rule: objects singular, modules plural; cut row A2 11816): the module and contract word `decision` is now `decisions`: the capability keys (`decisions.record`, `.link`, `.unlink`, `.delete`, `.restore`, `.purge`), the label and param text keys (`decisions.cmd.*`, `decisions.param.*`), both command catalogs and the provider name. No alias: the old keys are gone; the contract id and version stay; the object stays `Decision`. The tally swap is its own later wave. The version of this breaking change (0.1.0) is set with the tag row. Written with the help of Claude Sonnet 5.5 (Anthropic).
+
 ## 0.0.2
 
 - First registry version, a library crate only: the service is not built or packaged yet. Working version, only lightly tested, may change.

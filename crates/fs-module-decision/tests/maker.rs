@@ -27,7 +27,7 @@ fn current_thread() -> tokio::runtime::Runtime {
 
 async fn record(c: &form_source::Client) -> bool {
     let mut req = c.invoke_request();
-    req.get().set_command("decision.record");
+    req.get().set_command("decisions.record");
     let args = [
         ("kind", "resolution"),
         ("text", "We meet on Fridays."),
@@ -58,7 +58,7 @@ async fn shown(c: &form_source::Client) -> u32 {
 
 #[test]
 fn the_entry_point_makes_the_module_decision_which_needs_person() {
-    assert_eq!(maker().key(), "decision");
+    assert_eq!(maker().key(), "decisions");
     assert_eq!(maker().needs(), ["person"]);
 }
 

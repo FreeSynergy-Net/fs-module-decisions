@@ -13,7 +13,7 @@ use crate::store::{DOMAIN, decision_kind, layer};
 
 pub(super) struct Delete;
 impl Script for Delete {
-    const KEY: &'static str = "decision.delete";
+    const KEY: &'static str = "decisions.delete";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         let id = record(sent)?;
         Args::of(sent, |_| false)?;
@@ -28,7 +28,7 @@ impl Script for Delete {
 
 pub(super) struct Restore;
 impl Script for Restore {
-    const KEY: &'static str = "decision.restore";
+    const KEY: &'static str = "decisions.restore";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         let id = record(sent)?;
         Args::of(sent, |_| false)?;
@@ -41,7 +41,7 @@ impl Script for Restore {
 
 pub(super) struct Purge;
 impl Script for Purge {
-    const KEY: &'static str = "decision.purge";
+    const KEY: &'static str = "decisions.purge";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         let id = record(sent)?;
         Args::of(sent, |_| false)?;

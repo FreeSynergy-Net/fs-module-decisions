@@ -110,7 +110,7 @@ impl Fx {
             ("about", GROUP),
             ("about_kind", "Group"),
         ];
-        let made = self.run("decision.record", None, &args).await;
+        let made = self.run("decisions.record", None, &args).await;
         made.unwrap().record
     }
 

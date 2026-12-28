@@ -24,12 +24,12 @@ use crate::rules::DecisionRules;
 use crate::store::{Ledger, Store, Where, page};
 
 /// Who the module says it is: the module name and the contract.
-pub const PROVIDER: &str = "decision";
+pub const PROVIDER: &str = "decisions";
 
 /// What a page offers on the set.
-const MAY_SET: [&str; 1] = ["decision.record"];
+const MAY_SET: [&str; 1] = ["decisions.record"];
 /// What a page offers on every record; the door strikes what the sender may not.
-const MAY_RECORD: [&str; 3] = ["decision.link", "decision.unlink", "decision.delete"];
+const MAY_RECORD: [&str; 3] = ["decisions.link", "decisions.unlink", "decisions.delete"];
 
 /// The decision module over one store.
 pub struct DecisionCore {

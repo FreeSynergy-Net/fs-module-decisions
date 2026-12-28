@@ -57,12 +57,12 @@ const OWNER_IN_PERSON: Right = Right {
 const RIGHTS: [(&str, Right); 7] = [
     // The word the door asks per record it shows: reading is the owner's, as `hidden` says.
     (READ_COMMAND, OWNER),
-    ("decision.record", WRITES_DOWN),
-    ("decision.link", OWNER),
-    ("decision.unlink", OWNER),
-    ("decision.delete", OWNER),
-    ("decision.restore", OWNER),
-    ("decision.purge", OWNER_IN_PERSON),
+    ("decisions.record", WRITES_DOWN),
+    ("decisions.link", OWNER),
+    ("decisions.unlink", OWNER),
+    ("decisions.delete", OWNER),
+    ("decisions.restore", OWNER),
+    ("decisions.purge", OWNER_IN_PERSON),
 ];
 
 /// The commands only a person in person may send; the declaration says `human_only` for exactly these.

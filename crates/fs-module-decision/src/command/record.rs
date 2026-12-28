@@ -90,7 +90,7 @@ fn moment(args: &Args<'_>, name: &str) -> Result<Option<i64>, Refusal> {
 }
 
 impl Script for Record {
-    const KEY: &'static str = "decision.record";
+    const KEY: &'static str = "decisions.record";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         if sent.command().what.record.is_some() {
             return Err(bad("record-not-expected"));

@@ -27,7 +27,7 @@ async fn task(c: &Conn<'_>, sent: &Stamped) -> Result<(ObjectId, String), Refusa
 
 pub(super) struct Link;
 impl Script for Link {
-    const KEY: &'static str = "decision.link";
+    const KEY: &'static str = "decisions.link";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         let (id, task) = task(c, sent).await?;
         link(c, id, &task).await?;
@@ -37,7 +37,7 @@ impl Script for Link {
 
 pub(super) struct Unlink;
 impl Script for Unlink {
-    const KEY: &'static str = "decision.unlink";
+    const KEY: &'static str = "decisions.unlink";
     async fn run(&self, c: &Conn<'_>, sent: &Stamped) -> Result<ObjectId, Refusal> {
         let (id, task) = task(c, sent).await?;
         unlink(c, id, &task).await?;

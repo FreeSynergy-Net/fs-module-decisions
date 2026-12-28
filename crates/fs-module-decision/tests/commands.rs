@@ -23,7 +23,7 @@ const BASE: [(&str, &str); 3] = [
 ];
 
 async fn refused(fx: &Fx, args: &[(&str, &str)]) -> String {
-    fx.run("decision.record", None, args)
+    fx.run("decisions.record", None, args)
         .await
         .unwrap_err()
         .detail()
@@ -63,7 +63,7 @@ async fn a_procedure_must_be_the_kinds_and_take_its_arguments() {
     assert_eq!(fx.count("SELECT count(*) FROM objects").await, 0);
     args.pop();
     args.push(("argument.threshold-percent", "66"));
-    fx.run("decision.record", None, &args).await.unwrap();
+    fx.run("decisions.record", None, &args).await.unwrap();
     assert_eq!(fx.count("SELECT value FROM decision_argument").await, 66);
 }
 
@@ -86,7 +86,7 @@ async fn a_record_says_either_pass_or_fail_or_the_winners_and_names_nobody() {
     }
     assert_eq!(fx.count("SELECT count(*) FROM objects").await, 0);
     let args = said(&[("winner.1", "fri"), ("winner.2", "sat")]);
-    fx.run("decision.record", None, &args).await.unwrap();
+    fx.run("decisions.record", None, &args).await.unwrap();
     assert_eq!(fx.count("SELECT count(*) FROM decision_winner").await, 2);
 }
 
@@ -96,8 +96,8 @@ async fn tasks_are_linked_once_and_pages_are_narrowed() {
     let d = fx.decision().await;
     let on = Some(d.as_str());
     let task = [("task", TASK)];
-    fx.run("decision.link", on, &task).await.unwrap();
-    fx.run("decision.link", on, &task).await.unwrap();
+    fx.run("decisions.link", on, &task).await.unwrap();
+    fx.run("decisions.link", on, &task).await.unwrap();
     assert_eq!(fx.count("SELECT count(*) FROM decision_task").await, 1);
     let seeing = Seeing("");
     let found = |w: Where| async {
@@ -114,7 +114,7 @@ async fn tasks_are_linked_once_and_pages_are_narrowed() {
     assert_eq!(found(one(|w, v| w.kind = Some(v), "resolution")).await, 1);
     assert_eq!(found(one(|w, v| w.kind = Some(v), "poll")).await, 0);
     assert_eq!(found(one(|w, v| w.survey = Some(v), GROUP)).await, 0);
-    fx.run("decision.unlink", on, &task).await.unwrap();
+    fx.run("decisions.unlink", on, &task).await.unwrap();
     assert_eq!(found(one(|w, v| w.task = Some(v), TASK)).await, 0);
 }
 
@@ -123,24 +123,24 @@ async fn trash_restore_purge() {
     let fx = Fx::new().await;
     let d = fx.decision().await;
     let on = Some(d.as_str());
-    fx.run("decision.link", on, &[("task", TASK)])
+    fx.run("decisions.link", on, &[("task", TASK)])
         .await
         .unwrap();
     assert!(
-        fx.run("decision.purge", on, &[]).await.is_err(),
+        fx.run("decisions.purge", on, &[]).await.is_err(),
         "not in the trash"
     );
-    fx.run("decision.delete", on, &[]).await.unwrap();
+    fx.run("decisions.delete", on, &[]).await.unwrap();
     assert!(
-        fx.run("decision.link", on, &[("task", TASK)])
+        fx.run("decisions.link", on, &[("task", TASK)])
             .await
             .is_err()
     );
     let trashed = fx.page(&Seeing(""), &Where::default()).await;
     assert_eq!(trashed.records.len(), 0);
-    fx.run("decision.restore", on, &[]).await.unwrap();
-    fx.run("decision.delete", on, &[]).await.unwrap();
-    fx.run("decision.purge", on, &[]).await.unwrap();
+    fx.run("decisions.restore", on, &[]).await.unwrap();
+    fx.run("decisions.delete", on, &[]).await.unwrap();
+    fx.run("decisions.purge", on, &[]).await.unwrap();
     for table in ["decision_decision", "decision_task", "objects"] {
         let sql = format!("SELECT count(*) FROM {table}");
         assert_eq!(fx.count(&sql).await, 0, "{table}");
@@ -154,7 +154,7 @@ fn declared_is_handled_and_open_and_close_are_not_declared() {
     keys.sort_unstable();
     let all = handlers(Arc::new(standard().unwrap())).unwrap();
     assert_eq!(keys, all.keys().collect::<Vec<_>>());
-    assert!(!keys.contains(&"decision.open") && !keys.contains(&"decision.close"));
+    assert!(!keys.contains(&"decisions.open") && !keys.contains(&"decisions.close"));
 }
 
 #[tokio::test]
@@ -162,7 +162,7 @@ async fn record_refuses_a_command_that_names_a_record() {
     let fx = Fx::new().await;
     let d = fx.decision().await;
     let args = [&BASE[..], &[("result", "pass")]].concat();
-    let got = fx.run("decision.record", Some(&d), &args).await;
+    let got = fx.run("decisions.record", Some(&d), &args).await;
     assert_eq!(got.unwrap_err().detail(), "record-not-expected");
     assert_eq!(fx.count("SELECT count(*) FROM objects").await, 1);
 }
@@ -179,5 +179,5 @@ fn the_declaration_says_human_only_for_exactly_the_persons_own_commands() {
     let mut want: Vec<&str> = person_only().collect();
     want.sort_unstable();
     assert_eq!(said, want);
-    assert_eq!(want, ["decision.purge", "decision.record"]);
+    assert_eq!(want, ["decisions.purge", "decisions.record"]);
 }

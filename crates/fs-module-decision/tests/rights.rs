@@ -22,10 +22,10 @@ use fs_types::contract_name::{CheckedName, CommandKey};
 
 const UNKNOWN: &str = "urn:uuid:0190a000-0000-7000-8000-0000000000ff";
 const OWNED: [&str; 4] = [
-    "decision.link",
-    "decision.unlink",
-    "decision.delete",
-    "decision.restore",
+    "decisions.link",
+    "decisions.unlink",
+    "decisions.delete",
+    "decisions.restore",
 ];
 
 /// One row: the command, and the refusal of each sender (`None` = allowed).
@@ -35,7 +35,7 @@ async fn row(key: &str, want: [Option<&str>; 8]) {
     let rules = rules(&fx).await;
     let on = Connection::new();
     let s = seats(&on);
-    let record = (key != "decision.record").then_some(d.as_str());
+    let record = (key != "decisions.record").then_some(d.as_str());
     let senders = [
         &s.own,
         &s.own_run,
@@ -61,7 +61,7 @@ const NC: Option<&str> = Some(NO_CONNECTION);
 
 #[tokio::test]
 async fn record_is_every_persons_own_act() {
-    row("decision.record", [YES, NP, NP, YES, NP, NP, NC, NC]).await;
+    row("decisions.record", [YES, NP, NP, YES, NP, NP, NC, NC]).await;
 }
 
 #[tokio::test]
@@ -73,7 +73,7 @@ async fn link_unlink_delete_restore_are_the_owners() {
 
 #[tokio::test]
 async fn purge_is_the_owners_in_person() {
-    row("decision.purge", [YES, NP, NP, NO, NP, NP, NC, NC]).await;
+    row("decisions.purge", [YES, NP, NP, NO, NP, NP, NC, NC]).await;
 }
 
 #[tokio::test]
@@ -83,7 +83,7 @@ async fn a_foreign_record_answers_like_an_unknown_one_and_no_record() {
     let rules = rules(&fx).await;
     let on = Connection::new();
     let s = seats(&on);
-    for key in OWNED.into_iter().chain(["decision.purge"]) {
+    for key in OWNED.into_iter().chain(["decisions.purge"]) {
         for record in [Some(d.as_str()), Some(UNKNOWN), Some("nonsense"), None] {
             assert_eq!(said(&rules, &s.other, key, record).as_deref(), NO, "{key}");
         }
@@ -99,7 +99,7 @@ async fn a_command_without_a_right_is_refused_and_every_handled_one_has_a_right(
     let rules = rules(&fx).await;
     let on = Connection::new();
     let s = seats(&on);
-    for key in ["decision.open", "decision.close", "change.revert", ""] {
+    for key in ["decisions.open", "decisions.close", "change.revert", ""] {
         let got = said(&rules, &s.own, key, Some(&d));
         assert_eq!(got.as_deref(), Some(NO_RIGHT), "{key}");
     }
@@ -177,21 +177,21 @@ async fn a_run_needs_the_key_in_its_profile_and_a_refusal_writes_nothing() {
     let fx = Fx::new().await;
     let on = Connection::new();
     let s = seats(&on);
-    let d = fx.send(&s.own, &[], "decision.record", None, &MINE).await;
+    let d = fx.send(&s.own, &[], "decisions.record", None, &MINE).await;
     let d = d.unwrap().record;
     let at = Some(d.as_str());
     let task = [("task", TASK)];
-    let link = "decision.link";
+    let link = "decisions.link";
     let bot_records = fx.send(
         &s.own_bot_run,
-        &["decision.record"],
-        "decision.record",
+        &["decisions.record"],
+        "decisions.record",
         None,
         &MINE,
     );
     assert_eq!(bot_records.await.unwrap_err(), NOT_A_PERSON);
     for (who, permit, why) in [
-        (&s.own_run, "decision.delete", "outside-profile"),
+        (&s.own_run, "decisions.delete", "outside-profile"),
         (&s.other, link, NOT_THE_OWNER),
         (&s.other_run, link, NOT_THE_OWNER),
         (&s.bot, link, NOT_A_PERSON),
@@ -205,10 +205,10 @@ async fn a_run_needs_the_key_in_its_profile_and_a_refusal_writes_nothing() {
     fx.send(&s.own_run, &[link], link, at, &task).await.unwrap();
     assert_eq!(fx.count("SELECT count(*) FROM decision_task").await, 1);
     // In the trash the record still has its owner, and only they purge it, in person.
-    fx.send(&s.own, &[], "decision.delete", at, &[])
+    fx.send(&s.own, &[], "decisions.delete", at, &[])
         .await
         .unwrap();
-    let purge = "decision.purge";
+    let purge = "decisions.purge";
     for (who, why) in [(&s.own_run, NOT_A_PERSON), (&s.other, NOT_THE_OWNER)] {
         let got = fx.send(who, &[purge], purge, at, &[]).await;
         assert_eq!(got.unwrap_err(), why);
@@ -224,7 +224,7 @@ async fn a_page_neither_shows_nor_counts_what_somebody_else_wrote_down() {
     let on = Connection::new();
     let s = seats(&on);
     let record = async |who: &Context| {
-        let made = fx.send(who, &[], "decision.record", None, &MINE).await;
+        let made = fx.send(who, &[], "decisions.record", None, &MINE).await;
         made.unwrap().record
     };
     let first = record(&s.own).await;
