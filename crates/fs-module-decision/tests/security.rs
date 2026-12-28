@@ -61,7 +61,11 @@ async fn effect(keys: &'static [&'static str]) -> (Result<usize, String>, i64) {
         ("procedure", "majority"),
         ("result", "pass"),
     ];
-    let d = fx.run("decisions.record", None, &args).await.unwrap().record;
+    let d = fx
+        .run("decisions.record", None, &args)
+        .await
+        .unwrap()
+        .record;
     assert_eq!(
         fx.count("SELECT count(effect_refused) FROM decision_decision")
             .await,
@@ -108,7 +112,9 @@ async fn a_page_leaves_a_hidden_record_out_and_counts_nothing_of_it() {
     let second = fx.decision().await;
     let third = fx.decision().await;
     let task = [("task", TASK)];
-    fx.run("decisions.link", Some(&second), &task).await.unwrap();
+    fx.run("decisions.link", Some(&second), &task)
+        .await
+        .unwrap();
     // The record with a task is the hidden one.
     let rules = Seeing("task.1");
     let who = context();
