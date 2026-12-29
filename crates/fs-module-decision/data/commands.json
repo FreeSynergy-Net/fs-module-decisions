@@ -292,6 +292,16 @@
         {
           "basic": "choice",
           "choices": [
+            "must",
+            "known"
+          ],
+          "label": "decision.condition.kind",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
             "open",
             "met"
           ],
