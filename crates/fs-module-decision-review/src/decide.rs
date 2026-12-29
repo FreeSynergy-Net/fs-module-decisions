@@ -6,7 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::{ClassTable, Classifier, Outcome, Row, Rule, Scope, classify, judge};
+use crate::{
+    ClassTable, Classifier, Outcome, Row, RowScope, Rule, Scope, Verdict, classify, judge,
+};
 
 /// The answer: the class the head got and what the rows say about it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,20 +19,32 @@ pub struct Decision {
     pub outcome: Outcome,
 }
 
-/// Decides one head for one scope. A tag reads the same table as a land (the rules say which scope they are for).
+/// Decides one exact `head` for one scope. A tag reads the same table as a land (the rules say which scope they are for). The rows are filtered here, not
+/// trusted from the caller: a row of another head is ignored; a `yes` counts only when its scope is the one asked (land for a land, tag for a tag); a `no`
+/// of any scope on this head blocks.
 #[must_use]
 pub fn decide(
     table: &ClassTable,
     rules: &[Rule],
+    head: &str,
     scope: Scope,
     facts: &BTreeSet<String>,
     rows: &[Row],
     classifier: Classifier,
     open_musts: u32,
 ) -> Decision {
+    let asked = match scope {
+        Scope::Land => RowScope::Land,
+        Scope::Tag => RowScope::Tag,
+    };
+    let relevant: Vec<Row> = rows
+        .iter()
+        .filter(|r| r.head == head && (r.verdict == Verdict::No || r.scope == asked))
+        .cloned()
+        .collect();
     let class = classify(table, rules, scope, facts);
     Decision {
         class: class.name.clone(),
-        outcome: judge(class, rows, classifier, open_musts),
+        outcome: judge(class, &relevant, classifier, open_musts),
     }
 }

@@ -3,9 +3,11 @@
 use std::collections::BTreeSet;
 
 use fs_module_decision_review::{
-    Class, ClassTable, Classifier, Order, Outcome, Reading, Refusal, Row, Rule, Scope, Verdict,
-    classify, judge, seeds,
+    Class, ClassTable, Classifier, Order, Outcome, Reading, Refusal, Row, RowScope, Rule, Scope,
+    Verdict, classify, judge, seeds,
 };
+
+const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn facts(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
@@ -22,6 +24,8 @@ fn rule(name: &str, scope: Scope, when: &str, gives: &str) -> Rule {
 
 fn row(advisor: &str, verdict: Verdict, order: Order) -> Row {
     Row {
+        head: HEAD.into(),
+        scope: RowScope::Land,
         advisor: advisor.into(),
         verdict,
         order,

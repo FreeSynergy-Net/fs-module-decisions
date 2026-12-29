@@ -13,6 +13,19 @@ pub enum Verdict {
     No,
 }
 
+/// What a row is about: only a row of the scope asked can count as a yes (a `no` of any scope on the head blocks).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowScope {
+    /// Landing the head.
+    Land,
+    /// Tagging a release at the head.
+    Tag,
+    /// The content is accepted (not a landing).
+    Content,
+    /// A push for CI only.
+    PushCi,
+}
+
 /// The place of a row among the rows of its class: a LABEL only, never a weight (the first row of a deep class counts like any other).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
@@ -27,6 +40,10 @@ pub enum Order {
 /// One row on one head. The rows are handed in oldest first.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
+    /// The exact head (40 hex) the row is about.
+    pub head: String,
+    /// What the row is about.
+    pub scope: RowScope,
     /// Who wrote it (computed from the stamp, never given).
     pub advisor: String,
     /// The verdict.
