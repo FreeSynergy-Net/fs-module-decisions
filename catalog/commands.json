@@ -345,6 +345,125 @@
       "object": "ReviewParticipation",
       "sets": [],
       "standard": "decision"
+    },
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "name",
+          "label": "decision.class.name",
+          "name": "name",
+          "required": true
+        },
+        {
+          "basic": "integer",
+          "label": "decision.class.depth",
+          "name": "depth",
+          "required": true
+        },
+        {
+          "basic": "integer",
+          "label": "decision.class.landable-rows",
+          "name": "landableRows",
+          "required": true
+        },
+        {
+          "basic": "integer",
+          "label": "decision.class.different-advisors",
+          "name": "differentAdvisors",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "checks-only",
+            "one-reader",
+            "full-read"
+          ],
+          "label": "decision.class.reading",
+          "name": "reading",
+          "required": true
+        },
+        {
+          "basic": "flag",
+          "label": "decision.class.first-row-never-landable",
+          "name": "firstRowNeverLandable",
+          "required": true
+        }
+      ],
+      "kind": "review-class",
+      "label": "decision.review-class",
+      "names": "name",
+      "object": "ReviewClass",
+      "sets": [],
+      "standard": "decision"
+    },
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "name",
+          "label": "decision.fact.name",
+          "name": "name",
+          "required": true
+        },
+        {
+          "basic": "text",
+          "label": "decision.fact.source",
+          "name": "source",
+          "required": true
+        }
+      ],
+      "kind": "review-fact",
+      "label": "decision.review-fact",
+      "names": "name",
+      "object": "ReviewFact",
+      "sets": [],
+      "standard": "decision"
+    },
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "name",
+          "label": "decision.depth.name",
+          "name": "name",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "land",
+            "tag"
+          ],
+          "label": "decision.depth.scope",
+          "name": "scope",
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "decision.depth.when",
+          "name": "when",
+          "required": true,
+          "target": "ReviewFact"
+        },
+        {
+          "basic": "reference",
+          "label": "decision.depth.gives",
+          "name": "gives",
+          "required": true,
+          "target": "ReviewClass"
+        }
+      ],
+      "kind": "review-depth-rule",
+      "label": "decision.review-depth-rule",
+      "names": "name",
+      "object": "ReviewDepthRule",
+      "sets": [],
+      "standard": "decision"
     }
   ],
   "module": "decision",

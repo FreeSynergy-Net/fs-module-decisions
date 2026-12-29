@@ -199,3 +199,56 @@ field = [
   { name = "person", basic = "reference", target = "Person", required = true, label = "decision.participation.person" },
   { name = "what", basic = "text", required = true, label = "decision.participation.what" },
 ]
+
+# A review class: how deep a head is read before it may land (the classes of the process: machine = the checks only, normal = one reader, security =
+# two readers who differ). A class is an object, so a new class is data, never code. Unused until the review-depth operator reads it.
+# `depth` is the ORDER of the classes (a higher number reads deeper; unique, a rule of the module): "the deepest wins" reads it and never derives it
+# from the other fields.
+[[kinds]]
+kind = "review-class"
+object = "ReviewClass"
+names = "name"
+label = "decision.review-class"
+ai_access = "read"
+# No set until the seeds and the operator exist (cards): the classes are written by the module's own word, never by a generic create.
+sets = []
+field = [
+  { name = "name", basic = "name", required = true, label = "decision.class.name" },
+  { name = "depth", basic = "integer", required = true, label = "decision.class.depth" },
+  { name = "landableRows", basic = "integer", required = true, label = "decision.class.landable-rows" },
+  { name = "differentAdvisors", basic = "integer", required = true, label = "decision.class.different-advisors" },
+  { name = "reading", basic = "choice", choices = ["checks-only", "one-reader", "full-read"], required = true, label = "decision.class.reading" },
+  { name = "firstRowNeverLandable", basic = "flag", required = true, label = "decision.class.first-row-never-landable" },
+]
+
+# A fact about a head the operator can be asked for (the changed files are only checklist, the repository is on the security list, a tag is asked, unsafe
+# code is touched, a new repository, a program repository, a frozen repository, a security crate name ...). The facts grow, so a fact is an object by name;
+# a rule references it. Each fact names its ONE source in the text (a card per fact).
+[[kinds]]
+kind = "review-fact"
+object = "ReviewFact"
+names = "name"
+label = "decision.review-fact"
+ai_access = "read"
+sets = []
+field = [
+  { name = "name", basic = "name", required = true, label = "decision.fact.name" },
+  { name = "source", basic = "text", required = true, label = "decision.fact.source" },
+]
+
+# A rule of the review-depth operator: when a fact about a head holds, for this scope (land or tag: TAG rows read the same table), the head is of this
+# class. The operator takes the facts of a head (objects in) and gives ONE class (object out); the rule with the deepest class (`depth`) wins, a head no
+# rule names gets the deepest class (fail closed). Unused until the operator exists.
+[[kinds]]
+kind = "review-depth-rule"
+object = "ReviewDepthRule"
+names = "name"
+label = "decision.review-depth-rule"
+ai_access = "read"
+sets = []
+field = [
+  { name = "name", basic = "name", required = true, label = "decision.depth.name" },
+  { name = "scope", basic = "choice", choices = ["land", "tag"], required = true, label = "decision.depth.scope" },
+  { name = "when", basic = "reference", target = "ReviewFact", required = true, label = "decision.depth.when" },
+  { name = "gives", basic = "reference", target = "ReviewClass", required = true, label = "decision.depth.gives" },
+]
