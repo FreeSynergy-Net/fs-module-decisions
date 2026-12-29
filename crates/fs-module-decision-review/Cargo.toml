@@ -1,0 +1,15 @@
+[package]
+name = "fs-module-decision-review"
+description = "FreeSynergy decision module, review rules that are not data: the review-depth operator (facts of a head in, ONE class out, fail closed) and the land gate over verdict rows (newest row per advisor, first row of a deep class never landable)"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+publish = ["freesynergy"]
+include = ["src/**", "README.md", "LICENSE-*"]
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,0 +1,19 @@
+//! `fs-module-decision-review`: the review rules of the decision module that are not data.
+//!
+//! Pattern: Decision operator (objects in, ONE class out) + Specification (a class table is built only through its check).
+//! The classes, facts and rules are objects of the module; this crate only reads them as values.
+
+#![deny(missing_docs)]
+#![warn(clippy::pedantic)]
+
+mod class;
+mod gate;
+mod operator;
+mod refusal;
+mod seeds;
+
+pub use class::{Class, ClassTable, Reading};
+pub use gate::{Order, Outcome, Row, Verdict, judge};
+pub use operator::{Rule, Scope, classify};
+pub use refusal::Refusal;
+pub use seeds::seeds;

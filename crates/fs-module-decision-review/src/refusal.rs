@@ -1,0 +1,33 @@
+//! The closed refusals of the review rules.
+
+/// Why a class table or a rule is refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// The table holds no class (nothing could be answered, so nothing is allowed).
+    NoClass,
+    /// Two classes have the same `depth`: the order of the classes would be a guess.
+    DepthNotUnique,
+    /// Two classes have the same name.
+    NameNotUnique,
+    /// A class needs at least one landable row.
+    NoLandableRow,
+    /// A class asks for more different advisors than it has landable rows.
+    TooManyAdvisors,
+    /// A class has no different advisor at all.
+    NoAdvisor,
+}
+
+impl Refusal {
+    /// The stable word of the refusal.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::NoClass => "review-no-class",
+            Self::DepthNotUnique => "review-depth-not-unique",
+            Self::NameNotUnique => "review-name-not-unique",
+            Self::NoLandableRow => "review-no-landable-row",
+            Self::TooManyAdvisors => "review-too-many-advisors",
+            Self::NoAdvisor => "review-no-advisor",
+        }
+    }
+}
