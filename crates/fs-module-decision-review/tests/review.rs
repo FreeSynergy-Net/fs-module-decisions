@@ -204,12 +204,10 @@ fn a_security_head_needs_two_different_advisors_and_its_first_row_never_lands() 
         }
     );
     let again = row("a4", Verdict::Yes, Order::Second);
+    // the first row never lands, but two landable rows from two different advisors do
     assert_eq!(
         judge(security, &[first, second.clone(), again.clone()]),
-        Outcome::Missing {
-            rows: 1,
-            advisors: 1
-        }
+        Outcome::Landable
     );
     let single = row("a1", Verdict::Yes, Order::Single);
     assert_eq!(judge(security, &[single, second]), Outcome::Landable);

@@ -36,6 +36,7 @@ pub struct Class {
 #[derive(Clone, Debug)]
 pub struct ClassTable {
     classes: Vec<Class>,
+    deepest: usize,
 }
 
 impl ClassTable {
@@ -66,7 +67,12 @@ impl ClassTable {
                 }
             }
         }
-        Ok(Self { classes })
+        let deepest = classes
+            .iter()
+            .enumerate()
+            .max_by_key(|(_, c)| c.depth)
+            .map_or(0, |(n, _)| n);
+        Ok(Self { classes, deepest })
     }
 
     /// The class of this name.
@@ -78,9 +84,6 @@ impl ClassTable {
     /// The deepest class: what a head gets that no rule names (fail closed).
     #[must_use]
     pub fn deepest(&self) -> &Class {
-        self.classes
-            .iter()
-            .max_by_key(|c| c.depth)
-            .expect("a table holds at least one class")
+        &self.classes[self.deepest]
     }
 }
