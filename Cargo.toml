@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-module-decision"]
+members = ["crates/fs-module-decision", "crates/fs-decision-methods"]
 
 [workspace.package]
 version = "0.0.2"

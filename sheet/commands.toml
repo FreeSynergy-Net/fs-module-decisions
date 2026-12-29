@@ -1,0 +1,120 @@
+# Source of the Decisions module's catalog (`fs-blueprint commands`): the kind Decision as DATA on the object layer (CUT-decision-sheet, 29.12.2026).
+# A decision is written down ONCE by the native `decision-tools.record` and is never updated: correcting = delete and record again (`corrects`).
+# Its arguments and winners are OWNED PARTS of the record (one unit, one revision). The counting procedures are NOT here: they live in the crate
+# `fs-decision-methods` (a registry of code objects); the kinds of decision (resolution, poll, date poll) stay a code registry until people make their own.
+# NOT in this module: collecting answers (module survey), the counting itself, the effect of a decision (a workflow under the kind's run profile).
+# Cards in CHECKLIST.md: `sees` (owner only) and `ai_access = read` are sheet keys that do not exist yet; `purge` waits for human_only on a joined-set word.
+module = "decisions"
+contract = "decision"
+contract_version = "0.1.0"
+scope = "own-contract"
+form_source_level = 2
+provides = ["decisions"]
+requires = [{ "module" = "person", "required" = true, "at_least" = "0.6.3" }]
+
+# The one native word: a person writes a decision down. It checks what no field condition can (kind in the registry, procedure in the kind's list,
+# the procedure accepts the arguments, result XOR winners, winners numbered 1..n without gap, end not before start) and creates the record with its
+# parts in ONE unit. A bot, a run and an AI seat are refused (human_only).
+[[commands]]
+capability = "decision-tools.record"
+object = "Decision"
+activity = "Create"
+label = "decision.cmd.record"
+access = "write"
+human_only = true
+help = { topic = "decision-record", text = "decision.help.record" }
+
+[[commands.params]]
+path = "kind"
+type = "text"
+required = true
+label = "decision.param.kind"
+order = 1
+
+[[commands.params]]
+path = "text"
+type = "text"
+required = true
+label = "decision.param.text"
+order = 2
+
+[[commands.params]]
+path = "procedure"
+type = "text"
+required = true
+label = "decision.param.procedure"
+order = 3
+
+[[commands.params]]
+path = "result"
+type = "text"
+label = "decision.param.result"
+order = 4
+
+[[commands.params]]
+path = "about"
+type = "reference"
+label = "decision.param.about"
+order = 5
+
+[[commands.params]]
+path = "organization"
+type = "reference"
+label = "decision.param.organization"
+order = 6
+
+[[commands.params]]
+path = "corrects"
+type = "reference"
+label = "decision.param.corrects"
+order = 7
+
+[[kinds]]
+kind = "decisions"
+object = "Decision"
+names = "text"
+label = "decision.decision"
+extends = ["Object"]
+# No shared create and update: a decision is written once by the native. `purge` is NOT in the sets (card: needs human_only on a joined-set word).
+sets = [{ "set" = "records.read", "version" = 1 }, { "set" = "records.trash", "version" = 1 }]
+words = [
+  { word = "delete", human_only = true, expect = "required", ask = "decision.ask.delete" },
+]
+field = [
+  { name = "text", basic = "text", required = true, read_only = true, label = "decision.text" },
+  { name = "kind", basic = "key", required = true, read_only = true, label = "decision.kind" },
+  { name = "procedure", basic = "key", required = true, read_only = true, label = "decision.procedure" },
+  { name = "arguments", basic = "reference", target = "DecisionArgument", multiple = true, owned = true, read_only = true, max_parts = 64, label = "decision.arguments" },
+  { name = "winners", basic = "reference", target = "DecisionWinner", multiple = true, owned = true, read_only = true, max_parts = 256, label = "decision.winners" },
+  { name = "result", basic = "choice", choices = ["pass", "fail"], read_only = true, label = "decision.result" },
+  { name = "about", basic = "reference", read_only = true, label = "decision.about" },
+  { name = "organization", basic = "reference", target = "Group", read_only = true, label = "decision.organization" },
+  { name = "startDate", basic = "dateTime", read_only = true, label = "decision.start-date" },
+  { name = "endDate", basic = "dateTime", read_only = true, label = "decision.end-date" },
+  { name = "corrects", basic = "reference", target = "Decision", read_only = true, label = "decision.corrects" },
+  { name = "tasks", basic = "reference", target = "Task", multiple = true, label = "decision.tasks" },
+]
+
+# An argument of the procedure (a threshold, a quorum): part of its decision, never a record of its own.
+[[kinds]]
+kind = "decision-arguments"
+object = "DecisionArgument"
+names = "name"
+label = "decision.argument"
+sets = []
+field = [
+  { name = "name", basic = "key", required = true, label = "decision.argument.name" },
+  { name = "value", basic = "integer", required = true, label = "decision.argument.value" },
+]
+
+# A winner of a counted decision: the place and the candidate text.
+[[kinds]]
+kind = "decision-winners"
+object = "DecisionWinner"
+names = "candidate"
+label = "decision.winner"
+sets = []
+field = [
+  { name = "position", basic = "integer", required = true, label = "decision.winner.position" },
+  { name = "candidate", basic = "text", required = true, label = "decision.winner.candidate" },
+]
