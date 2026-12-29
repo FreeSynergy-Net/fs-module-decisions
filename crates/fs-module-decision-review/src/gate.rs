@@ -1,4 +1,6 @@
 //! The land gate over verdict rows (the fields of the kind `review-row`).
+//!
+//! Pattern: Specification (the gate reads the rows as values and answers one outcome).
 
 use crate::Class;
 

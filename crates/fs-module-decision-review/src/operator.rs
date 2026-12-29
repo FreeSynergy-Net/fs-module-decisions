@@ -1,4 +1,6 @@
 //! The review-depth operator: the facts of a head in, ONE class out.
+//!
+//! Pattern: Decision operator (facts in, ONE class out, fail closed).
 
 use std::collections::BTreeSet;
 

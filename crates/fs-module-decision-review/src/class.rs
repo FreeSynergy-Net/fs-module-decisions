@@ -1,4 +1,6 @@
 //! A review class and the table of classes.
+//!
+//! Pattern: Specification (a class table is built only through its check).
 
 use crate::Refusal;
 

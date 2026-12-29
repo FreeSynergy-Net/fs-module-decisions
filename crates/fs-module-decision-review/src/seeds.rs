@@ -1,4 +1,6 @@
 //! The three classes of the process as seeds (data the module writes by its own word; here as values so the operator and the rows can use them).
+//!
+//! Pattern: Seed data (a valid class table built once, checked by its own rows).
 
 use crate::{Class, ClassTable, Reading};
 

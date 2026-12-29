@@ -1,4 +1,6 @@
 //! The closed refusals of the review rules.
+//!
+//! Pattern: Closed word set (each refusal has one stable code).
 
 /// Why a class table or a rule is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
