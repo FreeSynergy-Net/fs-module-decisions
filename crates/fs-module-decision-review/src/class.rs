@@ -22,17 +22,16 @@ pub struct Class {
     pub name: String,
     /// The order of the classes: a higher number reads deeper.
     pub depth: u32,
-    /// How many landable rows the class needs.
+    /// How many landable rows the class needs (the gate counts one row per different advisor, so this equals `different_advisors`).
     pub landable_rows: u32,
     /// How many of them come from different advisors.
     pub different_advisors: u32,
     /// How the head is read.
     pub reading: Reading,
-    /// The first row of the class can never land the head.
-    pub first_row_never_landable: bool,
 }
 
-/// The classes, checked once: depth and name unique, every class needs a landable row and an advisor, never more advisors than rows.
+/// The classes, checked once: depth and name unique, never more advisors than rows; a class that is read by the checks only (`machine`) may need 0
+/// rows (the machine gate decides), every other class needs at least one row and one advisor, a full read at least two of each.
 #[derive(Clone, Debug)]
 pub struct ClassTable {
     classes: Vec<Class>,
@@ -49,14 +48,23 @@ impl ClassTable {
             return Err(Refusal::NoClass);
         }
         for (n, class) in classes.iter().enumerate() {
-            if class.landable_rows < 1 {
+            let checks_only = class.reading == Reading::ChecksOnly;
+            if class.landable_rows < 1 && !checks_only {
                 return Err(Refusal::NoLandableRow);
             }
-            if class.different_advisors < 1 {
+            if class.different_advisors < 1 && !checks_only {
                 return Err(Refusal::NoAdvisor);
             }
             if class.different_advisors > class.landable_rows {
                 return Err(Refusal::TooManyAdvisors);
+            }
+            if class.landable_rows > class.different_advisors {
+                return Err(Refusal::MoreRowsThanAdvisors);
+            }
+            if class.reading == Reading::FullRead
+                && (class.landable_rows < 2 || class.different_advisors < 2)
+            {
+                return Err(Refusal::FullReadNeedsTwo);
             }
             for other in &classes[..n] {
                 if other.depth == class.depth {

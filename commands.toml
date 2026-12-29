@@ -203,7 +203,7 @@ field = [
 ]
 
 # A review class: how deep a head is read before it may land (the classes of the process: machine = the checks only, normal = one reader, security =
-# two readers who differ). A class is an object, so a new class is data, never code. Unused until the review-depth operator reads it.
+# two rows from two different advisors). A class is an object, so a new class is data, never code. Unused until the review-depth operator reads it.
 # `depth` is the ORDER of the classes (a higher number reads deeper; unique, a rule of the module): "the deepest wins" reads it and never derives it
 # from the other fields.
 [[kinds]]
@@ -220,7 +220,6 @@ field = [
   { name = "landableRows", basic = "integer", required = true, label = "decision.class.landable-rows" },
   { name = "differentAdvisors", basic = "integer", required = true, label = "decision.class.different-advisors" },
   { name = "reading", basic = "choice", choices = ["checks-only", "one-reader", "full-read"], required = true, label = "decision.class.reading" },
-  { name = "firstRowNeverLandable", basic = "flag", required = true, label = "decision.class.first-row-never-landable" },
 ]
 
 # A fact about a head the operator can be asked for (the changed files are only checklist, the repository is on the security list, a tag is asked, unsafe

@@ -394,12 +394,6 @@
           "label": "decision.class.reading",
           "name": "reading",
           "required": true
-        },
-        {
-          "basic": "flag",
-          "label": "decision.class.first-row-never-landable",
-          "name": "firstRowNeverLandable",
-          "required": true
         }
       ],
       "kind": "review-class",

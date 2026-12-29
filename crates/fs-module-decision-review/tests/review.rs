@@ -3,8 +3,8 @@
 use std::collections::BTreeSet;
 
 use fs_module_decision_review::{
-    Class, ClassTable, Order, Outcome, Reading, Refusal, Row, Rule, Scope, Verdict, classify,
-    judge, seeds,
+    Class, ClassTable, Classifier, Order, Outcome, Reading, Refusal, Row, Rule, Scope, Verdict,
+    classify, judge, seeds,
 };
 
 fn facts(names: &[&str]) -> BTreeSet<String> {
@@ -35,7 +35,6 @@ fn class(name: &str, depth: u32, rows: u32, advisors: u32) -> Class {
         landable_rows: rows,
         different_advisors: advisors,
         reading: Reading::OneReader,
-        first_row_never_landable: false,
     }
 }
 
@@ -122,6 +121,23 @@ fn the_table_refuses_what_it_must() {
         ClassTable::new(vec![class("a", 1, 1, 2)]).unwrap_err(),
         Refusal::TooManyAdvisors
     );
+    assert_eq!(
+        ClassTable::new(vec![class("a", 1, 2, 1)]).unwrap_err(),
+        Refusal::MoreRowsThanAdvisors
+    );
+    let mut full = class("f", 1, 1, 1);
+    full.reading = Reading::FullRead;
+    assert_eq!(
+        ClassTable::new(vec![full]).unwrap_err(),
+        Refusal::FullReadNeedsTwo
+    );
+}
+
+#[test]
+fn only_a_checks_only_class_may_need_no_row() {
+    let mut machine = class("m", 1, 0, 0);
+    machine.reading = Reading::ChecksOnly;
+    assert!(ClassTable::new(vec![machine]).is_ok());
 }
 
 #[test]
@@ -132,27 +148,24 @@ fn the_seeds_are_three_classes_in_order() {
         .map(|n| table.get(n).expect("class").depth)
         .collect();
     assert_eq!(depths, [1, 2, 3]);
-    assert!(
-        table
-            .get("security")
-            .expect("class")
-            .first_row_never_landable
-    );
+    assert_eq!(table.get("machine").expect("class").landable_rows, 0);
+    assert_eq!(table.get("security").expect("class").landable_rows, 2);
 }
 
 #[test]
 fn a_normal_head_needs_one_yes_and_a_no_refuses() {
     let table = seeds();
     let normal = table.get("normal").expect("class");
+    let n = Classifier::InForce;
     assert_eq!(
-        judge(normal, &[]),
+        judge(normal, &[], n, 0),
         Outcome::Missing {
             rows: 1,
             advisors: 1
         }
     );
     assert_eq!(
-        judge(normal, &[row("a1", Verdict::Yes, Order::Single)]),
+        judge(normal, &[row("a1", Verdict::Yes, Order::Single)], n, 0),
         Outcome::Landable
     );
     assert_eq!(
@@ -161,7 +174,9 @@ fn a_normal_head_needs_one_yes_and_a_no_refuses() {
             &[
                 row("a1", Verdict::Yes, Order::Single),
                 row("a3", Verdict::No, Order::Single)
-            ]
+            ],
+            n,
+            0
         ),
         Outcome::Refused
     );
@@ -171,56 +186,76 @@ fn a_normal_head_needs_one_yes_and_a_no_refuses() {
 fn a_newer_row_of_an_advisor_replaces_his_older_one() {
     let table = seeds();
     let normal = table.get("normal").expect("class");
+    let n = Classifier::InForce;
     let rows = [
         row("a1", Verdict::No, Order::Single),
         row("a1", Verdict::Yes, Order::Single),
     ];
-    assert_eq!(judge(normal, &rows), Outcome::Landable);
+    assert_eq!(judge(normal, &rows, n, 0), Outcome::Landable);
     let rows = [
         row("a1", Verdict::Yes, Order::Single),
         row("a1", Verdict::No, Order::Single),
     ];
-    assert_eq!(judge(normal, &rows), Outcome::Refused);
+    assert_eq!(judge(normal, &rows, n, 0), Outcome::Refused);
 }
 
 #[test]
-fn a_security_head_needs_two_different_advisors_and_its_first_row_never_lands() {
+fn a_security_head_needs_two_different_advisors_and_the_first_row_counts() {
     let table = seeds();
     let security = table.get("security").expect("class");
+    let n = Classifier::InForce;
     let first = row("a1", Verdict::Yes, Order::First);
     assert_eq!(
-        judge(security, std::slice::from_ref(&first)),
+        judge(security, std::slice::from_ref(&first), n, 0),
         Outcome::Missing {
-            rows: 2,
-            advisors: 2
+            rows: 1,
+            advisors: 1
         }
     );
     let second = row("a3", Verdict::Yes, Order::Second);
+    assert_eq!(judge(security, &[first, second], n, 0), Outcome::Landable);
+    let same = [
+        row("a3", Verdict::Yes, Order::First),
+        row("a3", Verdict::Yes, Order::Second),
+    ];
     assert_eq!(
-        judge(security, &[first.clone(), second.clone()]),
+        judge(security, &same, n, 0),
         Outcome::Missing {
             rows: 1,
             advisors: 1
         }
     );
-    let again = row("a4", Verdict::Yes, Order::Second);
-    // the first row never lands, but two landable rows from two different advisors do
+}
+
+#[test]
+fn an_open_must_blocks_a_head_that_has_all_its_rows() {
+    let table = seeds();
+    let normal = table.get("normal").expect("class");
+    let rows = [row("a1", Verdict::Yes, Order::Single)];
     assert_eq!(
-        judge(security, &[first, second.clone(), again.clone()]),
+        judge(normal, &rows, Classifier::InForce, 2),
+        Outcome::MustsOpen(2)
+    );
+}
+
+#[test]
+fn a_machine_head_needs_no_row_unless_the_classifier_is_not_yet_in_force() {
+    let table = seeds();
+    let machine = table.get("machine").expect("class");
+    assert_eq!(
+        judge(machine, &[], Classifier::InForce, 0),
         Outcome::Landable
     );
-    let single = row("a1", Verdict::Yes, Order::Single);
-    assert_eq!(judge(security, &[single, second]), Outcome::Landable);
-    let same = row("a3", Verdict::Yes, Order::Single);
     assert_eq!(
-        judge(
-            security,
-            &[same.clone(), row("a3", Verdict::Yes, Order::Second)]
-        ),
+        judge(machine, &[], Classifier::NotYet, 0),
         Outcome::Missing {
             rows: 1,
             advisors: 1
         }
     );
-    let _ = (again, same);
+    let rows = [row("a1", Verdict::Yes, Order::Single)];
+    assert_eq!(
+        judge(machine, &rows, Classifier::NotYet, 0),
+        Outcome::Landable
+    );
 }

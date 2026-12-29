@@ -17,6 +17,10 @@ pub enum Refusal {
     TooManyAdvisors,
     /// A class has no different advisor at all.
     NoAdvisor,
+    /// A class asks for more landable rows than different advisors: the gate counts one row per different advisor, so the two numbers are equal.
+    MoreRowsThanAdvisors,
+    /// A class that is read in full needs at least two rows from two different advisors.
+    FullReadNeedsTwo,
 }
 
 impl Refusal {
@@ -30,6 +34,8 @@ impl Refusal {
             Self::NoLandableRow => "review-no-landable-row",
             Self::TooManyAdvisors => "review-too-many-advisors",
             Self::NoAdvisor => "review-no-advisor",
+            Self::MoreRowsThanAdvisors => "review-more-rows-than-advisors",
+            Self::FullReadNeedsTwo => "review-full-read-needs-two",
         }
     }
 }

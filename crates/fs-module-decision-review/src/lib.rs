@@ -13,7 +13,7 @@ mod refusal;
 mod seeds;
 
 pub use class::{Class, ClassTable, Reading};
-pub use gate::{Order, Outcome, Row, Verdict, judge};
+pub use gate::{Classifier, Order, Outcome, Row, Verdict, judge};
 pub use operator::{Rule, Scope, classify};
 pub use refusal::Refusal;
 pub use seeds::seeds;

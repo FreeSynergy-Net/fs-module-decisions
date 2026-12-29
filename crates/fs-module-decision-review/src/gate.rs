@@ -2,7 +2,7 @@
 //!
 //! Pattern: Specification (the gate reads the rows as values and answers one outcome).
 
-use crate::Class;
+use crate::{Class, Reading};
 
 /// A verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,7 +13,7 @@ pub enum Verdict {
     No,
 }
 
-/// The place of a row among the rows of its class.
+/// The place of a row among the rows of its class: a LABEL only, never a weight (the first row of a deep class counts like any other).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
     /// The only row.
@@ -35,26 +35,39 @@ pub struct Row {
     pub order: Order,
 }
 
+/// The switch record `classifier-in-force`: until the diff classifier computes the class of every head, a head of the class read by the checks only
+/// still asks one advisor row (CLAUDE-3 line 22). When it flips the seeds are already right.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Classifier {
+    /// The classifier computes the class of every head: the class decides alone.
+    InForce,
+    /// Not yet: a head of a checks-only class keeps one advisor row.
+    NotYet,
+}
+
 /// What the gate says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    /// Enough landable rows from enough different advisors, and no `no`.
+    /// Enough rows from enough different advisors, no `no` and no open must.
     Landable,
     /// An advisor's newest row is a `no`.
     Refused,
-    /// Not enough yet: how many landable rows and how many different advisors are still missing.
+    /// A condition of kind `must` on this head is still open.
+    MustsOpen(u32),
+    /// Not enough yet: how many rows and how many different advisors are still missing.
     Missing {
-        /// Landable rows still missing.
+        /// Rows still missing.
         rows: u32,
         /// Different advisors still missing.
         advisors: u32,
     },
 }
 
-/// Judges the rows of one head against its class. The newest row of an advisor replaces his older ones; a `no` refuses; a `first` row counts for
-/// nothing when the class says its first row is never landable.
+/// Judges the rows of one head against its class. The newest row of an advisor replaces his older ones; a `no` refuses; an open `must` blocks; every
+/// `yes` of a different advisor on the exact head counts, whatever its order label; a checks-only class asks 0 rows, or 1 while the classifier is not
+/// yet in force.
 #[must_use]
-pub fn judge(class: &Class, rows: &[Row]) -> Outcome {
+pub fn judge(class: &Class, rows: &[Row], classifier: Classifier, open_musts: u32) -> Outcome {
     let mut newest: Vec<&Row> = Vec::new();
     for row in rows {
         newest.retain(|r| r.advisor != row.advisor);
@@ -63,21 +76,15 @@ pub fn judge(class: &Class, rows: &[Row]) -> Outcome {
     if newest.iter().any(|r| r.verdict == Verdict::No) {
         return Outcome::Refused;
     }
-    let landable: Vec<&&Row> = newest
-        .iter()
-        .filter(|r| !(class.first_row_never_landable && r.order == Order::First))
-        .collect();
-    let rows_have = u32::try_from(landable.len()).unwrap_or(u32::MAX);
-    let advisors_have = u32::try_from(
-        landable
-            .iter()
-            .map(|r| r.advisor.as_str())
-            .collect::<std::collections::BTreeSet<_>>()
-            .len(),
-    )
-    .unwrap_or(u32::MAX);
-    let rows_missing = class.landable_rows.saturating_sub(rows_have);
-    let advisors_missing = class.different_advisors.saturating_sub(advisors_have);
+    if open_musts > 0 {
+        return Outcome::MustsOpen(open_musts);
+    }
+    let advisors_have = u32::try_from(newest.len()).unwrap_or(u32::MAX);
+    let held_back = class.reading == Reading::ChecksOnly && classifier == Classifier::NotYet;
+    let rows_needed = class.landable_rows.max(u32::from(held_back));
+    let advisors_needed = class.different_advisors.max(u32::from(held_back));
+    let rows_missing = rows_needed.saturating_sub(advisors_have);
+    let advisors_missing = advisors_needed.saturating_sub(advisors_have);
     if rows_missing == 0 && advisors_missing == 0 {
         Outcome::Landable
     } else {
