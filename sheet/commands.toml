@@ -75,7 +75,6 @@ kind = "decisions"
 object = "Decision"
 names = "text"
 label = "decision.decision"
-extends = ["Object"]
 # No shared create and update: a decision is written once by the native. `purge` is NOT in the sets (card: needs human_only on a joined-set word).
 sets = [{ "set" = "records.read", "version" = 1 }, { "set" = "records.trash", "version" = 1 }]
 words = [
