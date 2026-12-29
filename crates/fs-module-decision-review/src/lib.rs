@@ -7,12 +7,14 @@
 #![warn(clippy::pedantic)]
 
 mod class;
+mod decide;
 mod gate;
 mod operator;
 mod refusal;
 mod seeds;
 
 pub use class::{Class, ClassTable, Reading};
+pub use decide::{Decision, decide};
 pub use gate::{Classifier, Order, Outcome, Row, Verdict, judge};
 pub use operator::{Rule, Scope, classify};
 pub use refusal::Refusal;
