@@ -145,3 +145,57 @@ access = "delete"
 human_only = true
 help = { topic = "decision-purge", text = { en = "Delete a trashed decision for good.", de = "Löscht einen Beschluss im Papierkorb endgültig." } }
 params = []
+
+# A review row: ONE verdict of ONE advisor on ONE head of ONE repository. Append-only: a row is never edited or deleted; a newer row of the same advisor on the
+# same head replaces it for the land gate (the gate reads the newest). Written by the person's or the AI's own seat; the advisor is the caller, read only.
+# `order` says whether a row of the security class is the first or the second (a first row can never be landable: a rule of the module, a card).
+[[kinds]]
+kind = "review-row"
+object = "ReviewRow"
+names = "head"
+label = "decision.review-row"
+ai_access = "read"
+# No set until the computed advisor or the module's own words exist (cards): a generic create would let a caller write a row in another advisor's name.
+sets = []
+field = [
+  { name = "repository", basic = "reference", target = "Repository", required = true, label = "decision.review.repository" },
+  { name = "head", basic = "text", required = true, label = "decision.review.head" },
+  { name = "verdict", basic = "choice", choices = ["yes", "no"], required = true, label = "decision.review.verdict" },
+  { name = "scope", basic = "choice", choices = ["land", "tag", "content", "push-ci"], required = true, label = "decision.review.scope" },
+  { name = "order", basic = "choice", choices = ["single", "first", "second"], required = true, label = "decision.review.order" },
+  { name = "advisor", basic = "reference", target = "Actor", required = true, read_only = true, label = "decision.review.advisor" },
+  # Honest about who took part (the sheet has no default key: the module writes ai-person-possible-unrecorded for an advisor row, a card): an advisor row is NOT claimed as a pure AI decision (a person may have asked, advised, directed or checked it later, not recorded completely). A recorded part of a person is a following object of the kind review-participation, never edited into the row.
+  { name = "participation", basic = "choice", choices = ["ai-alone", "ai-with-person", "ai-person-possible-unrecorded"], required = true, label = "decision.review.participation" },
+]
+
+# A condition of a review row (K1, M1 ...): what the advisor asks before the next row; it is met by a later row of the same advisor. Never deleted.
+[[kinds]]
+kind = "review-condition"
+object = "ReviewCondition"
+names = "name"
+label = "decision.review-condition"
+ai_access = "read"
+# No set until the computed advisor or the module's own words exist (cards): a generic create would let a caller write a row in another advisor's name.
+sets = []
+field = [
+  { name = "ofReview", basic = "reference", target = "ReviewRow", required = true, read_only = true, label = "decision.condition.of-review" },
+  { name = "name", basic = "text", required = true, label = "decision.condition.name" },
+  { name = "text", basic = "text", required = true, label = "decision.condition.text" },
+  { name = "state", basic = "choice", choices = ["open", "met"], required = true, label = "decision.condition.state" },
+  { name = "metBy", basic = "reference", target = "ReviewRow", label = "decision.condition.met-by" },
+]
+
+# The recorded part of a person in a review row (asked, advised, gave the direction, checked it later): a following object, append-only, never edited into the row.
+[[kinds]]
+kind = "review-participation"
+object = "ReviewParticipation"
+names = "ofReview"
+label = "decision.review-participation"
+ai_access = "read"
+# No set until the computed advisor or the module's own words exist (cards): a generic create would let a caller write a row in another advisor's name.
+sets = []
+field = [
+  { name = "ofReview", basic = "reference", target = "ReviewRow", required = true, read_only = true, label = "decision.participation.of-review" },
+  { name = "person", basic = "reference", target = "Person", required = true, label = "decision.participation.person" },
+  { name = "what", basic = "text", required = true, label = "decision.participation.what" },
+]

@@ -187,6 +187,166 @@
   "contract_version": "0.1.0",
   "form_source_level": 2,
   "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
+  "kinds": [
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "reference",
+          "label": "decision.review.repository",
+          "name": "repository",
+          "required": true,
+          "target": "Repository"
+        },
+        {
+          "basic": "text",
+          "label": "decision.review.head",
+          "name": "head",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "yes",
+            "no"
+          ],
+          "label": "decision.review.verdict",
+          "name": "verdict",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "land",
+            "tag",
+            "content",
+            "push-ci"
+          ],
+          "label": "decision.review.scope",
+          "name": "scope",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "single",
+            "first",
+            "second"
+          ],
+          "label": "decision.review.order",
+          "name": "order",
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "decision.review.advisor",
+          "name": "advisor",
+          "read_only": true,
+          "required": true,
+          "target": "Actor"
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "ai-alone",
+            "ai-with-person",
+            "ai-person-possible-unrecorded"
+          ],
+          "label": "decision.review.participation",
+          "name": "participation",
+          "required": true
+        }
+      ],
+      "kind": "review-row",
+      "label": "decision.review-row",
+      "names": "head",
+      "object": "ReviewRow",
+      "sets": [],
+      "standard": "decision"
+    },
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "reference",
+          "label": "decision.condition.of-review",
+          "name": "ofReview",
+          "read_only": true,
+          "required": true,
+          "target": "ReviewRow"
+        },
+        {
+          "basic": "text",
+          "label": "decision.condition.name",
+          "name": "name",
+          "required": true
+        },
+        {
+          "basic": "text",
+          "label": "decision.condition.text",
+          "name": "text",
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "open",
+            "met"
+          ],
+          "label": "decision.condition.state",
+          "name": "state",
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "decision.condition.met-by",
+          "name": "metBy",
+          "target": "ReviewRow"
+        }
+      ],
+      "kind": "review-condition",
+      "label": "decision.review-condition",
+      "names": "name",
+      "object": "ReviewCondition",
+      "sets": [],
+      "standard": "decision"
+    },
+    {
+      "ai_access": "read",
+      "extends": [],
+      "fields": [
+        {
+          "basic": "reference",
+          "label": "decision.participation.of-review",
+          "name": "ofReview",
+          "read_only": true,
+          "required": true,
+          "target": "ReviewRow"
+        },
+        {
+          "basic": "reference",
+          "label": "decision.participation.person",
+          "name": "person",
+          "required": true,
+          "target": "Person"
+        },
+        {
+          "basic": "text",
+          "label": "decision.participation.what",
+          "name": "what",
+          "required": true
+        }
+      ],
+      "kind": "review-participation",
+      "label": "decision.review-participation",
+      "names": "ofReview",
+      "object": "ReviewParticipation",
+      "sets": [],
+      "standard": "decision"
+    }
+  ],
   "module": "decision",
   "provides": [],
   "requires": [
