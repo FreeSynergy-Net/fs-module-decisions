@@ -22,6 +22,7 @@ activity = "Create"
 label = "decision.cmd.record"
 access = "write"
 human_only = true
+call = "FormSource.invoke"
 help = { topic = "decision-record", text = "decision.help.record" }
 
 [[commands.params]]
