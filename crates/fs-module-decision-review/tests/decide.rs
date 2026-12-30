@@ -76,7 +76,7 @@ fn rules() -> Vec<Rule> {
     ]
 }
 
-fn ask<'a>(scope: Scope, facts: &'a BTreeSet<String>, classifier: Classifier) -> Ask<'a> {
+fn ask(scope: Scope, facts: &BTreeSet<String>, classifier: Classifier) -> Ask<'_> {
     Ask {
         head: HEAD,
         scope,
