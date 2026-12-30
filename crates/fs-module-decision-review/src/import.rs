@@ -17,8 +17,8 @@ pub struct Imported {
     pub advisor: String,
     /// Yes only for a landable or tag YES; every other verdict cell is a no (nothing is guessed as a yes).
     pub verdict: Verdict,
-    /// What the row is about.
-    pub scope: RowScope,
+    /// What the row is about (a row can be about more than one thing: a land row that also says TAG).
+    pub scopes: Vec<RowScope>,
 }
 
 /// Why a line is not an imported row.
@@ -75,12 +75,11 @@ fn hex_runs(text: &str) -> Vec<(usize, &str)> {
     runs
 }
 
-/// The text before a sha ends with the word `twin` and nothing that is a hex digit after it (a CI twin of a head is not a head).
+/// The text before a sha holds the word `twin`: a CI twin of a head is not a head, and neither is any sha after it.
 fn after_twin(before: &str) -> bool {
     let lower = before.to_lowercase();
-    lower
-        .rfind("twin")
-        .is_some_and(|at| !lower[at + 4..].chars().any(|c| c.is_ascii_hexdigit()))
+    // every sha after the word at depth 0 is the twin or later: no head (fail closed, nothing in between is read)
+    lower.contains("twin")
 }
 
 fn heads_of(cell: &str) -> Option<Vec<String>> {
@@ -135,20 +134,35 @@ fn landable(verdict: &str) -> bool {
     yes && says_land && !holds
 }
 
-fn scope_of(head_cell: &str, verdict: &str) -> RowScope {
-    let lower = verdict.to_lowercase();
+fn scopes_of(head_cell: &str, verdict: &str) -> Vec<RowScope> {
+    let lower = verdict.trim_start_matches([' ', '`', '*']).to_lowercase();
+    let mut scopes = Vec::new();
     if head_cell
         .trim_start_matches([' ', '`', '*'])
         .starts_with("TAG")
+        || lower.starts_with("yes to tag")
+        || lower.starts_with("no to tag")
+        || lower.contains("to tag v")
+        || lower.contains("and tag")
     {
-        RowScope::Tag
-    } else if lower.contains("content") {
-        RowScope::Content
-    } else if lower.contains("branch ci") || lower.contains("ci only") {
-        RowScope::PushCi
-    } else {
-        RowScope::Land
+        scopes.push(RowScope::Tag);
     }
+    if ["to land", "land ff", "to merge", "to ff", "create main"]
+        .iter()
+        .any(|w| lower.contains(w))
+    {
+        scopes.push(RowScope::Land);
+    }
+    if lower.contains("content") {
+        scopes.push(RowScope::Content);
+    }
+    if lower.contains("branch ci") || lower.contains("ci only") {
+        scopes.push(RowScope::PushCi);
+    }
+    if scopes.is_empty() {
+        scopes.push(RowScope::Land);
+    }
+    scopes
 }
 
 /// Reads one table line.
@@ -198,7 +212,7 @@ pub fn read_line(line: &str) -> Result<Imported, Reject> {
         } else {
             Verdict::No
         },
-        scope: scope_of(cells[1], verdict_cell),
+        scopes: scopes_of(cells[1], verdict_cell),
     })
 }
 

@@ -25,7 +25,7 @@ fn a_landable_yes_row_is_a_yes_with_its_head_and_advisor() {
             heads: vec![H.into()],
             advisor: "Advisor3".into(),
             verdict: Verdict::Yes,
-            scope: RowScope::Land
+            scopes: vec![RowScope::Land]
         }
     );
 }
@@ -66,19 +66,41 @@ fn nothing_is_guessed_as_a_yes() {
 }
 
 #[test]
-fn the_scope_follows_the_row() {
-    let scope = |head: &str, verdict: &str| {
+fn the_scope_follows_the_row_wherever_the_file_writes_it() {
+    let scopes = |head: &str, verdict: &str| {
         read_line(&line("fs-x", head, verdict, "[by Advisor1] a"))
             .expect("row")
-            .scope
+            .scopes
     };
-    assert_eq!(scope(H, "YES to land ff"), RowScope::Land);
-    assert_eq!(scope(H, "CONTENT YES"), RowScope::Content);
-    assert_eq!(scope(H, "YES for branch CI only"), RowScope::PushCi);
+    assert_eq!(scopes(H, "YES to land ff"), [RowScope::Land]);
+    assert_eq!(scopes(H, "CONTENT YES"), [RowScope::Content]);
+    assert_eq!(scopes(H, "YES for branch CI only"), [RowScope::PushCi]);
     assert_eq!(
-        scope(&format!("TAG v0.1.0 at {H}"), "YES to TAG v0.1.0"),
-        RowScope::Tag
+        scopes(&format!("TAG v0.1.0 at {H}"), "YES to TAG v0.1.0"),
+        [RowScope::Tag]
     );
+    // the file writes the tag in the VERDICT cell too: a tag row is never a land row
+    assert_eq!(
+        scopes(H, "YES to TAG v0.1.0 at exactly this sha"),
+        [RowScope::Tag]
+    );
+    assert_eq!(scopes(H, "NO to tag v0.1.0"), [RowScope::Tag]);
+    assert_eq!(
+        scopes(H, "YES to land ff at exactly this head and TAG v0.0.4"),
+        [RowScope::Tag, RowScope::Land]
+    );
+}
+
+#[test]
+fn every_sha_after_the_word_twin_is_no_head() {
+    let got = read_line(&line(
+        "fs-x",
+        &format!("{H} (b) and its CI twin unreviewed/x-ci {P} (c)"),
+        "YES to land ff",
+        "[by Advisor1] a",
+    ))
+    .expect("row");
+    assert_eq!(got.heads, vec![H.to_owned()]);
 }
 
 #[test]
