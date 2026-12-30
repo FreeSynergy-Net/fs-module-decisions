@@ -158,28 +158,47 @@ pub fn facts_of(diff: &Diff<'_>) -> BTreeSet<String> {
     facts
 }
 
-/// Reads a unified diff and says whether the head removes or loosens a test or a kit row: more test attributes removed than added, an added `#[ignore]`, or an
-/// added `continue-on-error` (the floor of the review depth: such a head is security class). Only lines of the diff are read, never the lander's words.
+/// Reads a unified diff and says whether the head removes or loosens a test or a kit row (the floor of the review depth: such a head is security class):
+/// ANY removed test attribute (one removed test plus one trivial new test must not net to zero), a removed `assert`/`ensure` line, an added `#[ignore]` (also through `cfg_attr`), an
+/// added `#[cfg(` line right before a test attribute, an added `|| true`, `if: false` or `continue-on-error`. Only lines of the diff are read, never the
+/// lander's words. A `---` line is a file header only when the next line is `+++` (a removed content line that starts with `--` is a content line).
 #[must_use]
 pub fn loosens_test(diff: &str) -> bool {
     let is_test = |line: &str| {
         line.contains("#[test]") || line.contains("::test]") || line.contains("#[tokio::test")
     };
-    let mut removed = 0usize;
-    let mut added = 0usize;
-    for line in diff.lines() {
-        if let Some(rest) = line.strip_prefix('-').filter(|_| !line.starts_with("---")) {
-            if is_test(rest) {
-                removed += 1;
-            }
-        } else if let Some(rest) = line.strip_prefix('+').filter(|_| !line.starts_with("+++")) {
-            if is_test(rest) {
-                added += 1;
-            }
-            if rest.contains("#[ignore") || rest.contains("continue-on-error") {
+    let lines: Vec<&str> = diff.lines().collect();
+    let mut after_added_cfg = false;
+    for (at, line) in lines.iter().enumerate() {
+        let header = (line.starts_with("--- ")
+            && lines.get(at + 1).is_some_and(|n| n.starts_with("+++ ")))
+            || line.starts_with("+++ ");
+        let (sign, rest) = match line.chars().next() {
+            Some(c @ ('-' | '+')) if !header => (c, &line[1..]),
+            _ => (' ', *line),
+        };
+        let trimmed = rest.trim_start();
+        if is_test(rest) && after_added_cfg {
+            return true;
+        }
+        after_added_cfg = sign == '+' && trimmed.starts_with("#[cfg(");
+        match sign {
+            '-' if is_test(rest)
+                || trimmed.starts_with("assert")
+                || trimmed.starts_with("ensure") =>
+            {
                 return true;
             }
+            '+' if rest.contains("#[ignore")
+                || (rest.contains("cfg_attr(") && rest.contains("ignore"))
+                || rest.contains("continue-on-error")
+                || rest.contains("|| true")
+                || rest.contains("if: false") =>
+            {
+                return true;
+            }
+            _ => {}
         }
     }
-    removed > added
+    false
 }
