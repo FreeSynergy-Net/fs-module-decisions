@@ -187,3 +187,29 @@ fn a_code_change_named_only_docs_by_the_lander_still_gets_normal() {
         }
     );
 }
+
+#[test]
+fn a_path_that_climbs_or_is_absolute_is_code_never_docs() {
+    for odd in [
+        "docs/../data/security-list.toml",
+        "./docs/a.md",
+        "/etc/x.md",
+        "docs\\..\\x.md",
+        "docs/./a.md",
+        "CHECKLIST.md/../src/lib.rs",
+    ] {
+        assert_eq!(facts("fs-x", &[odd]), ["code"], "{odd}");
+    }
+}
+
+#[test]
+fn the_cargo_config_and_every_fs_path_of_any_repository_are_gate_data() {
+    assert_eq!(
+        facts("fs-x", &[".cargo/config.toml"]),
+        ["code", "touches-gate"]
+    );
+    assert_eq!(
+        facts("fs-x", &[".fs/ci-patch.toml"]),
+        ["code", "touches-gate"]
+    );
+}

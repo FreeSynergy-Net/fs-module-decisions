@@ -55,7 +55,9 @@ impl SecurityList {
 }
 
 /// The paths of the review-depth data, the security list, the release settings and the workflows: a head that touches one changes the gate itself.
-const GATE_PATHS: [&str; 6] = [
+const GATE_PATHS: [&str; 8] = [
+    ".cargo/config.toml",
+    ".fs/",
     "data/review-depth.toml",
     "data/security-list.toml",
     ".fs/release.toml",
@@ -68,12 +70,23 @@ fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
+/// A path that is not a plain relative path inside the repository: a leading `/`, a backslash, or a `.` or `..` segment (`docs/../data/x.toml` would pass for
+/// docs by its prefix). Such a path is code, never docs, never checklist.
+fn is_odd(path: &str) -> bool {
+    path.starts_with('/')
+        || path.contains('\\')
+        || path.split('/').any(|part| part == "." || part == "..")
+}
+
 fn is_checklist(path: &str) -> bool {
-    file_name(path) == "CHECKLIST.md"
+    !is_odd(path) && file_name(path) == "CHECKLIST.md"
 }
 
 /// Text a person reads: markdown anywhere and `docs/`, `knowledge/`; not the release text and the package's self-description.
 fn is_docs(path: &str, read_by_code: &[String]) -> bool {
+    if is_odd(path) {
+        return false;
+    }
     let name = file_name(path);
     // the release text, the package's self-description and the files an agent reads as instructions are behaviour, never plain docs
     if name == "CHANGELOG.md"
