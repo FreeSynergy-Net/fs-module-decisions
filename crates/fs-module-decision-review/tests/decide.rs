@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use fs_module_decision_review::{
-    Classifier, Decision, Order, Outcome, Row, RowScope, Rule, Scope, Verdict, decide, seeds,
+    Ask, Classifier, Decision, Order, Outcome, Row, RowScope, Rule, Scope, Verdict, decide, seeds,
 };
 
 const ROWS: &str = "\
@@ -76,17 +76,28 @@ fn rules() -> Vec<Rule> {
     ]
 }
 
+fn ask<'a>(scope: Scope, facts: &'a BTreeSet<String>, classifier: Classifier) -> Ask<'a> {
+    Ask {
+        head: HEAD,
+        scope,
+        facts,
+        classifier,
+        open_musts: 0,
+    }
+}
+
+fn run(scope: Scope, names: &[&str], rows: &[Row], classifier: Classifier) -> Decision {
+    let facts = facts(names);
+    decide(&seeds(), &rules(), &ask(scope, &facts, classifier), rows)
+}
+
 #[test]
 fn a_security_head_with_two_different_advisors_may_land() {
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&["security-list", "code"]),
+        &["security-list", "code"],
         &rows_of("fs-module-x"),
         Classifier::InForce,
-        0,
     );
     assert_eq!(
         got,
@@ -99,15 +110,11 @@ fn a_security_head_with_two_different_advisors_may_land() {
 
 #[test]
 fn a_security_head_with_one_advisor_is_missing_one_row() {
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&["security-list"]),
+        &["security-list"],
         &rows_of("fs-module-y"),
         Classifier::InForce,
-        0,
     );
     assert_eq!(
         got.outcome,
@@ -120,15 +127,11 @@ fn a_security_head_with_one_advisor_is_missing_one_row() {
 
 #[test]
 fn the_same_head_is_normal_when_it_is_no_security_repository() {
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&["code"]),
+        &["code"],
         &rows_of("fs-module-y"),
         Classifier::InForce,
-        0,
     );
     assert_eq!(
         got,
@@ -141,30 +144,22 @@ fn the_same_head_is_normal_when_it_is_no_security_repository() {
 
 #[test]
 fn a_row_that_says_no_to_land_refuses_even_when_another_advisor_said_yes() {
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&["code"]),
+        &["code"],
         &rows_of("fs-module-z"),
         Classifier::InForce,
-        0,
     );
     assert_eq!(got.outcome, Outcome::Refused);
 }
 
 #[test]
 fn a_head_no_rule_names_gets_the_deepest_class() {
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&[]),
+        &[],
         &rows_of("fs-module-y"),
         Classifier::InForce,
-        0,
     );
     assert_eq!(got.class, "security");
 }
@@ -175,16 +170,7 @@ fn rows_of_another_head_are_ignored_by_the_decision_itself() {
     for r in &mut rows {
         r.head = "ffffffffffffffffffffffffffffffffffffffff".into();
     }
-    let got = decide(
-        &seeds(),
-        &rules(),
-        HEAD,
-        Scope::Land,
-        &facts(&["security-list"]),
-        &rows,
-        Classifier::InForce,
-        0,
-    );
+    let got = run(Scope::Land, &["security-list"], &rows, Classifier::InForce);
     assert_eq!(
         got.outcome,
         Outcome::Missing {
@@ -197,17 +183,7 @@ fn rows_of_another_head_are_ignored_by_the_decision_itself() {
 #[test]
 fn a_land_row_does_not_count_for_a_tag_but_a_no_of_any_scope_blocks() {
     let rows = rows_of("fs-module-x");
-    let tag_rules = rules();
-    let got = decide(
-        &seeds(),
-        &tag_rules,
-        HEAD,
-        Scope::Tag,
-        &facts(&["security-list"]),
-        &rows,
-        Classifier::InForce,
-        0,
-    );
+    let got = run(Scope::Tag, &["security-list"], &rows, Classifier::InForce);
     assert_eq!(
         got.outcome,
         Outcome::Missing {
@@ -223,15 +199,11 @@ fn a_land_row_does_not_count_for_a_tag_but_a_no_of_any_scope_blocks() {
         verdict: Verdict::No,
         order: Order::Single,
     });
-    let got = decide(
-        &seeds(),
-        &tag_rules,
-        HEAD,
+    let got = run(
         Scope::Land,
-        &facts(&["security-list"]),
+        &["security-list"],
         &with_no,
         Classifier::InForce,
-        0,
     );
     assert_eq!(got.outcome, Outcome::Refused);
 }

@@ -19,32 +19,38 @@ pub struct Decision {
     pub outcome: Outcome,
 }
 
-/// Decides one exact `head` for one scope. A tag reads the same table as a land (the rules say which scope they are for). The rows are filtered here, not
+/// What is asked about a head: the exact head, the scope, the facts of the head as names, the switch and the open musts.
+#[derive(Clone, Debug)]
+pub struct Ask<'a> {
+    /// The exact head (40 lower-case hex).
+    pub head: &'a str,
+    /// Land or tag.
+    pub scope: Scope,
+    /// The facts of the head, as names.
+    pub facts: &'a BTreeSet<String>,
+    /// The switch record `classifier-in-force`.
+    pub classifier: Classifier,
+    /// How many conditions of kind `must` are still open on the head.
+    pub open_musts: u32,
+}
+
+/// Decides one exact head for one scope. A tag reads the same table as a land (the rules say which scope they are for). The rows are filtered here, not
 /// trusted from the caller: a row of another head is ignored; a `yes` counts only when its scope is the one asked (land for a land, tag for a tag); a `no`
 /// of any scope on this head blocks.
 #[must_use]
-pub fn decide(
-    table: &ClassTable,
-    rules: &[Rule],
-    head: &str,
-    scope: Scope,
-    facts: &BTreeSet<String>,
-    rows: &[Row],
-    classifier: Classifier,
-    open_musts: u32,
-) -> Decision {
-    let asked = match scope {
+pub fn decide(table: &ClassTable, rules: &[Rule], ask: &Ask<'_>, rows: &[Row]) -> Decision {
+    let asked = match ask.scope {
         Scope::Land => RowScope::Land,
         Scope::Tag => RowScope::Tag,
     };
     let relevant: Vec<Row> = rows
         .iter()
-        .filter(|r| r.head == head && (r.verdict == Verdict::No || r.scope == asked))
+        .filter(|r| r.head == ask.head && (r.verdict == Verdict::No || r.scope == asked))
         .cloned()
         .collect();
-    let class = classify(table, rules, scope, facts);
+    let class = classify(table, rules, ask.scope, ask.facts);
     Decision {
         class: class.name.clone(),
-        outcome: judge(class, &relevant, classifier, open_musts),
+        outcome: judge(class, &relevant, ask.classifier, ask.open_musts),
     }
 }
