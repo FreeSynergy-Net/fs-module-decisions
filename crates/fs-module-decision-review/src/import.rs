@@ -96,42 +96,76 @@ fn heads_of(cell: &str) -> Option<Vec<String>> {
     )
 }
 
+/// A text contains `word` or `word` with its first letter in the other case: the gate's `[Nn]ot yet`.
+fn has_either_case(text: &str, word: &str) -> bool {
+    let mut other = word.to_owned();
+    if let Some(first) = other.get_mut(0..1) {
+        if first.chars().all(|c| c.is_ascii_lowercase()) {
+            first.make_ascii_uppercase();
+        } else {
+            first.make_ascii_lowercase();
+        }
+    }
+    text.contains(word) || text.contains(&other)
+}
+
+/// The holding phrases of the land gate, exactly (case as the gate writes them).
+fn holds(v: &str) -> bool {
+    has_either_case(v, "not yet")
+        || has_either_case(v, "no landing")
+        || has_either_case(v, "landing waits")
+        || has_either_case(v, "not to land")
+        || has_either_case(v, "not to merge")
+        || has_either_case(v, "do not land")
+        || has_either_case(v, "do not merge")
+        || has_either_case(v, "before landing")
+        || [
+            "land after",
+            "land only after",
+            "land ff after",
+            "land ff only after",
+            "Land after",
+            "Land only after",
+            "Land ff after",
+            "Land ff only after",
+        ]
+        .iter()
+        .any(|w| v.contains(w))
+        || v.contains("NO to land")
+        || v.contains("not landable")
+        || v.contains("WITHDRAW")
+        || v.contains("CONTENT YES")
+}
+
+fn starts_with_yes(v: &str) -> bool {
+    v.get(..3).is_some_and(|w| w.eq_ignore_ascii_case("yes"))
+        && !v[3..].starts_with(|c: char| c.is_ascii_alphabetic())
+}
+
+/// A landable YES: exactly the reading of the live land gate (`gate-lib.awk`, `landable`): the verdict (leading space, backquote and star dropped, the first
+/// 200 characters) starts with YES, says it lands (to land, land ff, to merge, to ff, create main) and holds none of the holding phrases.
 fn landable(verdict: &str) -> bool {
     let v: String = verdict
         .trim_start_matches([' ', '`', '*'])
         .chars()
         .take(200)
         .collect();
+    starts_with_yes(&v)
+        && ["to land", "land ff", "to merge", "to ff", "create main"]
+            .iter()
+            .any(|w| v.contains(w))
+        && !holds(&v)
+}
+
+/// A YES for a tag row (the gate has no reading of its own for it): starts with YES, says `to tag` or `and tag`, holds none of the holding phrases.
+fn tag_yes(verdict: &str) -> bool {
+    let v: String = verdict
+        .trim_start_matches([' ', '`', '*'])
+        .chars()
+        .take(200)
+        .collect();
     let lower = v.to_lowercase();
-    let yes =
-        lower.starts_with("yes") && !lower[3..].starts_with(|c: char| c.is_ascii_alphabetic());
-    let says_land = [
-        "to land",
-        "land ff",
-        "to merge",
-        "to ff",
-        "create main",
-        "to tag",
-    ]
-    .iter()
-    .any(|w| lower.contains(w));
-    let holds = [
-        "not yet",
-        "no landing",
-        "landing waits",
-        "not to land",
-        "not to merge",
-        "do not land",
-        "do not merge",
-        "before landing",
-        "no to land",
-        "not landable",
-        "withdraw",
-        "content yes",
-    ]
-    .iter()
-    .any(|w| lower.contains(w));
-    yes && says_land && !holds
+    starts_with_yes(&v) && (lower.contains("to tag") || lower.contains("and tag")) && !holds(&v)
 }
 
 fn scopes_of(head_cell: &str, verdict: &str) -> Vec<RowScope> {
@@ -203,16 +237,17 @@ pub fn read_line(line: &str) -> Result<Imported, Reject> {
                 .map(str::to_owned)
         })
         .collect();
+    let scopes = scopes_of(cells[1], verdict_cell);
     Ok(Imported {
         repositories,
         heads,
         advisor,
-        verdict: if landable(verdict_cell) {
+        verdict: if landable(verdict_cell) || (scopes == [RowScope::Tag] && tag_yes(verdict_cell)) {
             Verdict::Yes
         } else {
             Verdict::No
         },
-        scopes: scopes_of(cells[1], verdict_cell),
+        scopes,
     })
 }
 
