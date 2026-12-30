@@ -14,14 +14,44 @@ pub struct Diff<'a> {
     pub repository: &'a str,
     /// The paths the head changes, relative to the repository root, `/` as the separator.
     pub paths: &'a [String],
-    /// The names on the security list (repositories and crates).
-    pub security_list: &'a BTreeSet<String>,
+    /// The crates the head changes (the packages of the changed paths).
+    pub crates: &'a [String],
+    /// Paths that code reads (an `include_str!`, a data file) or that an agent reads as instructions: never docs, whatever their name.
+    pub read_by_code: &'a [String],
+    /// The security list as the tool reads it.
+    pub security_list: &'a SecurityList,
     /// The diff equals the formatter applied to the base (the caller ran the proof).
     pub format_proven: bool,
     /// Every changed line is a reviewed pin (the caller ran the proof).
     pub pins_proven: bool,
     /// The head removes or loosens a test or a kit row (read from the diff by the check).
     pub loosens_test: bool,
+}
+
+/// The security list as the tool reads it (`data/security-list.toml`): approval repositories, approval crates and approval prefixes. A repository is on
+/// the list when its name is an entry, starts with a prefix, or the head changes a listed crate. (The org rule decides who may be admitted to release,
+/// not the class of a head, so it is not read here.)
+#[derive(Clone, Debug, Default)]
+pub struct SecurityList {
+    /// The listed repositories.
+    pub repositories: BTreeSet<String>,
+    /// The listed crates.
+    pub crates: BTreeSet<String>,
+    /// The listed name prefixes (of repositories and crates).
+    pub prefixes: Vec<String>,
+}
+
+impl SecurityList {
+    /// Whether the repository, or a crate the head changes, is on the list.
+    #[must_use]
+    pub fn names(&self, repository: &str, changed_crates: &[String]) -> bool {
+        let prefixed = |name: &str| self.prefixes.iter().any(|p| name.starts_with(p.as_str()));
+        self.repositories.contains(repository)
+            || prefixed(repository)
+            || changed_crates
+                .iter()
+                .any(|c| self.crates.contains(c) || prefixed(c))
+    }
 }
 
 /// The paths of the review-depth data, the security list, the release settings and the workflows: a head that touches one changes the gate itself.
@@ -43,9 +73,17 @@ fn is_checklist(path: &str) -> bool {
 }
 
 /// Text a person reads: markdown anywhere and `docs/`, `knowledge/`; not the release text and the package's self-description.
-fn is_docs(path: &str) -> bool {
+fn is_docs(path: &str, read_by_code: &[String]) -> bool {
     let name = file_name(path);
-    if name == "CHANGELOG.md" || name == "README.md" {
+    // the release text, the package's self-description and the files an agent reads as instructions are behaviour, never plain docs
+    if name == "CHANGELOG.md"
+        || name == "README.md"
+        || name == "SKILL.md"
+        || name == "AGENTS.md"
+        || name.starts_with("CLAUDE")
+        || path.starts_with(".claude/")
+        || read_by_code.iter().any(|p| p == path)
+    {
         return false;
     }
     std::path::Path::new(path)
@@ -63,7 +101,10 @@ pub fn facts_of(diff: &Diff<'_>) -> BTreeSet<String> {
         return facts;
     }
     let all_checklist = diff.paths.iter().all(|p| is_checklist(p));
-    let all_docs = diff.paths.iter().all(|p| is_checklist(p) || is_docs(p));
+    let all_docs = diff
+        .paths
+        .iter()
+        .all(|p| is_checklist(p) || is_docs(p, diff.read_by_code));
     let machine = all_docs || diff.format_proven || diff.pins_proven;
     if all_checklist {
         facts.insert(fact::ONLY_CHECKLIST.to_owned());
@@ -80,17 +121,25 @@ pub fn facts_of(diff: &Diff<'_>) -> BTreeSet<String> {
     if !machine {
         facts.insert(fact::CODE.to_owned());
     }
-    if diff.security_list.contains(diff.repository) {
+    if diff.security_list.names(diff.repository, diff.crates) {
         facts.insert(fact::SECURITY_LIST.to_owned());
     }
     if diff.loosens_test {
         facts.insert(fact::LOOSENS_TEST.to_owned());
     }
-    if diff.paths.iter().any(|p| {
-        GATE_PATHS
+    // the tool carries its gates in `data/` and `.fs/`: every path there is gate data
+    let tool_data = diff.repository == "fs-tool-release"
+        && diff
+            .paths
             .iter()
-            .any(|g| p == g || (g.ends_with('/') && p.starts_with(g)))
-    }) {
+            .any(|p| p.starts_with("data/") || p.starts_with(".fs/"));
+    if tool_data
+        || diff.paths.iter().any(|p| {
+            GATE_PATHS
+                .iter()
+                .any(|g| p == g || (g.ends_with('/') && p.starts_with(g)))
+        })
+    {
         facts.insert(fact::TOUCHES_GATE.to_owned());
     }
     facts
