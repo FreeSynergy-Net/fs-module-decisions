@@ -157,3 +157,29 @@ pub fn facts_of(diff: &Diff<'_>) -> BTreeSet<String> {
     }
     facts
 }
+
+/// Reads a unified diff and says whether the head removes or loosens a test or a kit row: more test attributes removed than added, an added `#[ignore]`, or an
+/// added `continue-on-error` (the floor of the review depth: such a head is security class). Only lines of the diff are read, never the lander's words.
+#[must_use]
+pub fn loosens_test(diff: &str) -> bool {
+    let is_test = |line: &str| {
+        line.contains("#[test]") || line.contains("::test]") || line.contains("#[tokio::test")
+    };
+    let mut removed = 0usize;
+    let mut added = 0usize;
+    for line in diff.lines() {
+        if let Some(rest) = line.strip_prefix('-').filter(|_| !line.starts_with("---")) {
+            if is_test(rest) {
+                removed += 1;
+            }
+        } else if let Some(rest) = line.strip_prefix('+').filter(|_| !line.starts_with("+++")) {
+            if is_test(rest) {
+                added += 1;
+            }
+            if rest.contains("#[ignore") || rest.contains("continue-on-error") {
+                return true;
+            }
+        }
+    }
+    removed > added
+}
