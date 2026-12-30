@@ -71,6 +71,8 @@ pub enum Outcome {
     Refused,
     /// A condition of kind `must` on this head is still open.
     MustsOpen(u32),
+    /// The asked head or the head of a row is not a full lower-case 40-hex id: nothing is decided (fail closed).
+    BadHead,
     /// Not enough yet: how many rows and how many different advisors are still missing.
     Missing {
         /// Rows still missing.
@@ -80,7 +82,9 @@ pub enum Outcome {
     },
 }
 
-/// Judges the rows of one head against its class. The newest row of an advisor replaces his older ones; a `no` refuses; an open `must` blocks; every
+/// Judges the rows of one head against its class. NOT A GATE ENTRY: it does not look at the head or the scope of a row (the rows are taken as belonging
+/// to the one head asked); the gate is [`crate::decide`], which refuses a head that is not 40 lower-case hex and filters the rows itself.
+/// The newest row of an advisor replaces his older ones; a `no` refuses; an open `must` blocks; every
 /// `yes` of a different advisor on the exact head counts, whatever its order label; a checks-only class asks 0 rows, or 1 while the classifier is not
 /// yet in force.
 #[must_use]

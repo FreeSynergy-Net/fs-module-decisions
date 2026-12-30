@@ -14,8 +14,8 @@ mod refusal;
 mod seeds;
 
 pub use class::{Class, ClassTable, Reading};
-pub use decide::{Ask, Decision, decide};
+pub use decide::{Ask, Decision, decide, is_head};
 pub use gate::{Classifier, Order, Outcome, Row, RowScope, Verdict, judge};
 pub use operator::{Rule, Scope, classify};
 pub use refusal::Refusal;
-pub use seeds::seeds;
+pub use seeds::{fact, seed_rules, seeds};

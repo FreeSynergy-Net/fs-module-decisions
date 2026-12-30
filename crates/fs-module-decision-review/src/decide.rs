@@ -19,6 +19,15 @@ pub struct Decision {
     pub outcome: Outcome,
 }
 
+/// A head is a full commit id: 40 lower-case hex digits (a short or upper-case id would let a row on the same head be ignored).
+#[must_use]
+pub fn is_head(head: &str) -> bool {
+    head.len() == 40
+        && head
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 /// What is asked about a head: the exact head, the scope, the facts of the head as names, the switch and the open musts.
 #[derive(Clone, Debug)]
 pub struct Ask<'a> {
@@ -39,6 +48,13 @@ pub struct Ask<'a> {
 /// of any scope on this head blocks.
 #[must_use]
 pub fn decide(table: &ClassTable, rules: &[Rule], ask: &Ask<'_>, rows: &[Row]) -> Decision {
+    let class = classify(table, rules, ask.scope, ask.facts);
+    if !is_head(ask.head) || rows.iter().any(|r| !is_head(&r.head)) {
+        return Decision {
+            class: class.name.clone(),
+            outcome: Outcome::BadHead,
+        };
+    }
     let asked = match ask.scope {
         Scope::Land => RowScope::Land,
         Scope::Tag => RowScope::Tag,
@@ -48,7 +64,6 @@ pub fn decide(table: &ClassTable, rules: &[Rule], ask: &Ask<'_>, rows: &[Row]) -
         .filter(|r| r.head == ask.head && (r.verdict == Verdict::No || r.scope == asked))
         .cloned()
         .collect();
-    let class = classify(table, rules, ask.scope, ask.facts);
     Decision {
         class: class.name.clone(),
         outcome: judge(class, &relevant, ask.classifier, ask.open_musts),
