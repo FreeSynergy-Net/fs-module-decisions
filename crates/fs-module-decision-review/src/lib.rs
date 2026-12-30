@@ -8,6 +8,7 @@
 
 mod class;
 mod decide;
+mod facts;
 mod gate;
 mod import;
 mod operator;
@@ -16,6 +17,7 @@ mod seeds;
 
 pub use class::{Class, ClassTable, Reading};
 pub use decide::{Ask, Decision, decide, is_head};
+pub use facts::{Diff, facts_of};
 pub use gate::{Classifier, Order, Outcome, Row, RowScope, Verdict, judge};
 pub use import::{Imported, Reject, Report, read_line, read_table};
 pub use operator::{Rule, Scope, classify};
