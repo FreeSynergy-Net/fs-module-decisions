@@ -47,3 +47,6 @@ decision.review.participation = Who took part
 decision.review.repository = Repository
 decision.review.scope = Scope
 decision.review.verdict = Verdict
+decision.param.about_kind = About (kind)
+decision.param.end_date = End date
+decision.param.start_date = Start date
