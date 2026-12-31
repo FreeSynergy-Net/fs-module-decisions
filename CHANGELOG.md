@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The registry of our crates is read from the sparse index of the Repository: the address in `.cargo/config.toml` and the source lines of `Cargo.lock` are switched with the tool (`fs-ci pin-deps --registry`); no package, version or checksum changes. (AI-assisted by Claude Sonnet 5.5)
+- The registry of our crates is read from the sparse index of the Repository: the address in `.cargo/config.toml` and the source lines of `Cargo.lock` are switched with the tool (`fs-ci pin-deps --registry`); no package, version or checksum changes. The workflow references name the tool state that allows this index. (AI-assisted by Claude Sonnet 5.5)
 
 ## 0.0.2
 
